@@ -810,6 +810,22 @@ function importFile(file){
 /* ═════════ MODO ALUNO ═════════ */
 let S=null;
 function errView(title,msg){app.innerHTML=`<div class="s-err">${logo(DEF_CFG,'md')}<b>${title}</b><span>${msg}</span></div>`}
+/* ── link curto: treino guardado cifrado em t/<id>.txt; a chave só existe no link ── */
+async function loadShort(code){
+  const [id,key]=String(code).split('.');const ck='bp_c_'+id;
+  const b64=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((x.length+3)%4)),c=>c.charCodeAt(0));
+  try{
+    if(!id||!key||!/^[A-Za-z0-9]+$/.test(id))throw 0;
+    const r=await fetch(`t/${id}.txt?nc=${Date.now()}`,{cache:'no-store'});if(!r.ok)throw 'nf';
+    const buf=b64((await r.text()).trim()),k=await crypto.subtle.importKey('raw',b64(key),'AES-GCM',false,['decrypt']);
+    const raw=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12)));
+    try{localStorage.setItem(ck,raw)}catch(e){}
+    bootStudent(raw);
+  }catch(e){
+    const c=localStorage.getItem(ck);if(c)return bootStudent(c);
+    errView('Não foi possível abrir o treino',e==='nf'?'Treino não encontrado. Peça um novo link ao seu treinador.':'Confira sua conexão com a internet e abra o link de novo.');
+  }
+}
 function bootStudent(raw){
   let d;
   try{if(typeof LZString==='undefined')throw 'net';d=JSON.parse(LZString.decompressFromEncodedURIComponent(raw));if(!d||!d.p||!Array.isArray(d.p.treinos))throw 0}
@@ -1467,7 +1483,7 @@ function openAnim(key){const a=AN.LIB[key];if(!a)return;
 }
 
 /* ═════════ AVISO DE ATUALIZAÇÃO ═════════ */
-const APP_V='2026-12-14.2';
+const APP_V='2026-12-15.1';
 let updShown=false;
 async function checkUpdate(){
   if(updShown||location.protocol==='file:')return;
@@ -1494,6 +1510,7 @@ setTimeout(checkUpdate,1500);
   $('#dl-tec').innerHTML=TECS.map(n=>`<option value="${esc(n)}">`).join('');
   const h=location.hash;
   if(h.startsWith('#t=')){document.body.className='mode-s';bootStudent(h.slice(3));return}
+  if(h.startsWith('#c=')){document.body.className='mode-s';loadShort(h.slice(3));return}
   if(new URLSearchParams(location.search).get('t')){document.body.className='mode-s';S={};return errView('Link antigo','Este link é de uma versão anterior. Peça um novo link ao seu treinador.')}
   document.body.className='mode-t';
   DB=loadDB();
