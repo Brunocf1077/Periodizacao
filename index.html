@@ -1013,19 +1013,32 @@ function sAct(act,el){
 function scrollToTabs(){const h=document.querySelector('.s-thead'),n=document.querySelector('.s-nav');if(!h||!n)return;const top=h.getBoundingClientRect().top+window.scrollY-n.offsetHeight-8;if(window.scrollY>top)window.scrollTo({top,behavior:'smooth'})}
 
 /* ── timer ── */
-const TM={end:0,dur:0,iv:null};let AC=null;
-function unlockAudio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
-function beep(){if(!AC)return;[0,.25,.5].forEach((d,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=i===2?1320:880;o.connect(g);g.connect(AC.destination);const t=AC.currentTime+d;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.start(t);o.stop(t+.2)})}
-function startTimer(sec){TM.dur=sec;TM.end=Date.now()+sec*1000;const el=$('#timer');el.classList.add('on');el.classList.remove('end');$('#tMsg').textContent='Respira…';clearInterval(TM.iv);tick();TM.iv=setInterval(tick,200)}
+const TM={end:0,dur:0,iv:null,last:-1,wl:null};let AC=null;
+function unlockAudio(){try{
+  /* iPhone: tocar mesmo com a chave do silencioso ligada (Safari 17+) */
+  if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';
+  if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+  /* toque silencioso para "destravar" o áudio no iOS */
+  const o=AC.createOscillator(),g=AC.createGain();g.gain.value=0;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.01);
+}catch(e){}}
+function tone(f,at,len,vol){const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;o.connect(g);g.connect(AC.destination);
+  const t=AC.currentTime+at;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.setValueAtTime(vol,t+len-.04);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.start(t);o.stop(t+len+.02)}
+function tickBeep(){if(!AC)return;try{if(AC.state==='suspended')AC.resume();tone(880,0,.12,.35)}catch(e){}}
+function beep(){if(!AC)return;try{if(AC.state==='suspended')AC.resume();[0,.32,.64].forEach(d=>tone(1320,d,.24,.6));tone(1760,.96,.5,.6)}catch(e){}}
+async function wakeOn(){try{if('wakeLock' in navigator&&!TM.wl){TM.wl=await navigator.wakeLock.request('screen');TM.wl.addEventListener('release',()=>{TM.wl=null})}}catch(e){}}
+function wakeOff(){try{TM.wl&&TM.wl.release();TM.wl=null}catch(e){}}
+function startTimer(sec){TM.dur=sec;TM.end=Date.now()+sec*1000;TM.last=-1;const el=$('#timer');el.classList.add('on');el.classList.remove('end');$('#tMsg').textContent='Respira…';clearInterval(TM.iv);wakeOn();tick();TM.iv=setInterval(tick,200)}
 function tick(){
   const left=Math.max(0,(TM.end-Date.now())/1000),s=Math.ceil(left);
   $('#tTime').textContent=`${Math.floor(s/60)}:${pad(s%60)}`;
   $('#tRing').style.strokeDashoffset=207.35*(1-left/Math.max(1,TM.dur));
-  if(left<=0){clearInterval(TM.iv);TM.iv=null;$('#timer').classList.add('end');$('#tMsg').textContent='Bora! 💪';beep();if(navigator.vibrate)navigator.vibrate([250,120,250]);setTimeout(()=>{if(!TM.iv)$('#timer').classList.remove('on')},3500)}
+  if(s>0&&s<=3&&s!==TM.last){TM.last=s;tickBeep()}
+  if(left<=0){clearInterval(TM.iv);TM.iv=null;wakeOff();$('#timer').classList.add('end');$('#tMsg').textContent='Bora! 💪';beep();if(navigator.vibrate)navigator.vibrate([250,120,250]);setTimeout(()=>{if(!TM.iv)$('#timer').classList.remove('on')},3500)}
 }
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&TM.iv)wakeOn()});
 function timerAct(act){
-  if(act==='t-skip'){clearInterval(TM.iv);TM.iv=null;$('#timer').classList.remove('on');return}
-  const d=act==='t-plus'?15:-15;TM.end=Math.max(Date.now()+1000,TM.end+d*1000);TM.dur=Math.max(TM.dur+d,1);if(!TM.iv){TM.iv=setInterval(tick,200);$('#timer').classList.remove('end');$('#tMsg').textContent='Respira…'}tick();
+  if(act==='t-skip'){clearInterval(TM.iv);TM.iv=null;wakeOff();$('#timer').classList.remove('on');return}
+  const d=act==='t-plus'?15:-15;TM.end=Math.max(Date.now()+1000,TM.end+d*1000);TM.dur=Math.max(TM.dur+d,1);if(!TM.iv){TM.iv=setInterval(tick,200);wakeOn();$('#timer').classList.remove('end');$('#tMsg').textContent='Respira…'}tick();
 }
 
 /* ═════════ EVENTOS ═════════ */
@@ -1483,7 +1496,7 @@ function openAnim(key){const a=AN.LIB[key];if(!a)return;
 }
 
 /* ═════════ AVISO DE ATUALIZAÇÃO ═════════ */
-const APP_V='2026-12-15.1';
+const APP_V='2026-12-28.1';
 let updShown=false;
 async function checkUpdate(){
   if(updShown||location.protocol==='file:')return;
