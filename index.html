@@ -1493,7 +1493,8 @@ Object.entries({"supinoInc": "86 -6 317 294", "supinoIncH": "86 1 317 287", "des
 /* Vídeos de execução: entram no lugar do desenho. "nao" = variações que o vídeo não mostra (seguem com o desenho).
    "fala" = segundo em que a narração começa. Para incluir outro: arquivo em v/ e uma linha aqui. */
 const VIDEOS={
-  agachamento:{src:'v/agachamento.mp4',fala:5.4,nao:/bulgaro|unilateral|goblet|halter|dumbbell|kettlebell|frente|frontal|front|smith|hack|sumo|pendulo|maquina|salto|jump|caixa|box|overhead|arranco|zercher|belt|cinto|afundo|pistol|isometri|parede|peso corporal/}
+  agachamento:{src:'v/agachamento.mp4?2',fala:3.7,nao:/bulgaro|unilateral|goblet|halter|dumbbell|kettlebell|frente|frontal|front|smith|hack|sumo|pendulo|maquina|salto|jump|caixa|box|overhead|arranco|zercher|belt|cinto|afundo|pistol|isometri|parede|peso corporal/},
+  supino:{src:'v/supino-reto.mp4',fala:3.5,nao:/smith|maquina|articulad|fechad|unilateral|chao|floor|declinad|inclinad|halter|dumbbell|kettlebell|guilhotina|invertid|elastic|cross|polia|board/}
 };
 const SOM_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 const SOM_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/></svg>';
@@ -1524,7 +1525,7 @@ function openAnim(key){const a=AN.LIB[key];if(!a)return;
 }
 
 /* ═════════ AVISO DE ATUALIZAÇÃO ═════════ */
-const APP_V='2027-01-01.1';
+const APP_V='2027-01-02.1';
 let updShown=false;
 async function checkUpdate(){
   if(updShown||location.protocol==='file:')return;
