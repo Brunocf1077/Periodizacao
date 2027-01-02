@@ -293,6 +293,11 @@ body.mode-s{background:var(--bg)}
 .an-x{width:34px;height:34px;border-radius:50%;background:var(--card2);color:var(--mu2);font-size:14px}
 .an-stage{margin-top:12px;background:var(--bg);border-radius:14px;padding:6px;position:relative}
 .an-stage svg{display:block;width:100%;height:auto;max-height:46vh}
+.an-stage.vid{background:#0b0d10;padding:0;overflow:hidden;display:flex;justify-content:center}
+.an-stage.vid video{display:block;height:min(68vh,calc((100vw - 36px)*16/9));max-width:100%;aspect-ratio:9/16;object-fit:contain;background:#0b0d10}
+.an-som{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:13px;border-radius:12px;background:var(--ac);color:#fff;font-size:15px;font-weight:600}
+.an-som.on{background:var(--card2);color:var(--mu2)}
+.an-som svg{width:19px;height:19px;flex:none}
 .an-tempo{position:absolute;left:12px;bottom:10px;font-size:11px;font-weight:600;color:var(--mu)}
 .an-cues{list-style:none;margin-top:14px;display:flex;flex-direction:column;gap:8px}
 .an-cues li{font-size:13.5px;color:var(--mu2);padding-left:16px;position:relative;line-height:1.45}
@@ -931,7 +936,7 @@ function exHead(e,label,w,withRx){
     <div class="s-exi"><h3>${esc(e.n)}</h3>${e.m?`<div class="s-mus">${esc(e.m)}</div>`:''}
       <div class="s-rx"><span class="s-pill">${esc(rxTxt(sets))}</span>${withRx||''}${tags}</div>
       ${e.o?`<div class="s-obs">${esc(e.o)}</div>`:''}</div>
-    ${AN.key(e.n)?`<button class="s-vid" data-act="s-anim" data-k="${AN.key(e.n)}">${IC.play} Execução</button>`:(e.v?`<a class="s-vid" href="${esc(safeUrl(e.v))}" target="_blank" rel="noopener">${IC.play} Vídeo</a>`:'')}
+    ${AN.key(e.n)?`<button class="s-vid" data-act="s-anim" data-k="${AN.key(e.n)}" data-n="${esc(e.n)}">${IC.play} Execução</button>`:(e.v?`<a class="s-vid" href="${esc(safeUrl(e.v))}" target="_blank" rel="noopener">${IC.play} Vídeo</a>`:'')}
   </div>`;
 }
 function setRow(e,s,si,w,rest,label,name,showReps){
@@ -1004,7 +1009,7 @@ function sAct(act,el){
       if(!was&&isDone(S.p.treinos[S.t],S.w))onTreinoDone();
       return}
     case 's-timer': unlockAudio();startTimer(+el.dataset.s);return;
-    case 's-anim': openAnim(el.dataset.k);return;
+    case 's-anim': openExec(el.dataset.k,el.dataset.n);return;
     case 's-clear':{if(!confirm('Desmarcar todas as séries deste treino? As cargas continuam salvas.'))return;
       const t=S.p.treinos[S.t];t.blocos.forEach(b=>b.ex.forEach(e=>Object.keys(S.log).forEach(k=>{if(k.startsWith(`${S.w}|${e.id}|`)&&S.log[k])S.log[k].d=false})));saveLog();renderStudent();return}
     case 'tip-x': localStorage.setItem('bp_tip','1');$('#sTip')?.remove();return;
@@ -1485,6 +1490,29 @@ AN.remada=function(k,wide){const F=1,H=[150,212],A=[296,206],Kn=AN.joint(H,A,80,
       +AN.body({F,A,Kn,H,S,E,W,fd:[0,-1],mus:wide?{back:1,deltR:1,lat:2}:{lat:1,back:2,bic:2},layers:{afterFar:AN.cable(Pu,W),end:handle}})};
 })();
 Object.entries({"supinoInc": "86 -6 317 294", "supinoIncH": "86 1 317 287", "desenvolvimento": "80 -41 270 329", "pulleyTri": "52 -119 326 407", "testa": "86 43 293 246", "legPress": "37 25 373 263", "extensora": "90 37 280 251", "flexora": "90 38 280 250", "stiff": "85 -36 259 324", "terra": "85 -36 259 324", "panturrilha": "83 -79 294 367", "puxadaAberta": "62 -58 277 346", "puxadaFechada": "66 -97 308 385", "pullDown": "32 -163 361 451", "remadaFechada": "60 70 300 218", "remadaAberta": "60 70 300 218", "peckInv": "30 15 340 273", "elevLat": "45 -41 311 329", "roscaW": "75 -36 259 324", "rosca45": "90 85 287 203", "scott": "60 98 330 194"}).forEach(([k,v])=>AN.LIB[k].vb=v);
+/* Vídeos de execução: entram no lugar do desenho. "nao" = variações que o vídeo não mostra (seguem com o desenho).
+   "fala" = segundo em que a narração começa. Para incluir outro: arquivo em v/ e uma linha aqui. */
+const VIDEOS={
+  agachamento:{src:'v/agachamento.mp4',fala:5.4,nao:/bulgaro|unilateral|goblet|halter|dumbbell|kettlebell|frente|frontal|front|smith|hack|sumo|pendulo|maquina|salto|jump|caixa|box|overhead|arranco|zercher|belt|cinto|afundo|pistol|isometri|parede|peso corporal/}
+};
+const SOM_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const SOM_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/></svg>';
+function openVideo(key,V){const a=AN.LIB[key],m=document.createElement('div');m.className='an-modal';m.id='anModal';
+  m.innerHTML=`<div class="an-box"><div class="an-head"><div><b>${esc(a.titulo)}</b><span>${esc(a.mus)}</span></div><button class="an-x" aria-label="Fechar">✕</button></div>
+  <div class="an-stage vid"><video src="${V.src}" muted autoplay loop playsinline preload="auto"></video></div>
+  <button class="an-som" type="button">${SOM_ON}<span>Ouvir a explicação</span></button></div>`;
+  const v=m.querySelector('video'),b=m.querySelector('.an-som');v.muted=true;
+  const fim=()=>{v.pause();v.removeAttribute('src');v.load()};
+  const close=()=>{fechado=true;m.classList.remove('on');fim();setTimeout(()=>m.remove(),200)};let fechado=false;
+  const rot=()=>{b.classList.toggle('on',!v.muted);b.innerHTML=v.muted?SOM_ON+'<span>Ouvir a explicação</span>':SOM_OFF+'<span>Desligar o som</span>'};
+  b.addEventListener('click',()=>{v.muted=!v.muted;if(!v.muted){v.volume=1;try{v.currentTime=V.fala||0}catch(e){}}const p=v.play();if(p)p.catch(()=>{});rot()});
+  v.addEventListener('click',()=>{if(v.paused){const p=v.play();if(p)p.catch(()=>{})}else v.pause()});
+  v.addEventListener('error',()=>{if(fechado)return;fechado=true;m.remove();openAnim(key)}); /* sem internet: volta para o desenho */
+  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('.an-x'))close()});
+  document.body.appendChild(m);requestAnimationFrame(()=>m.classList.add('on'));const p=v.play();if(p)p.catch(()=>{});
+}
+function openExec(key,nome){const V=VIDEOS[key],n=String(nome||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  return V&&!(V.nao&&V.nao.test(n))?openVideo(key,V):openAnim(key)}
 function openAnim(key){const a=AN.LIB[key];if(!a)return;
   const m=document.createElement('div');m.className='an-modal';m.id='anModal';
   m.innerHTML=`<div class="an-box"><div class="an-head"><div><b>${esc(a.titulo)}</b><span>${esc(a.mus)}</span></div><button class="an-x" aria-label="Fechar">✕</button></div>
@@ -1496,7 +1524,7 @@ function openAnim(key){const a=AN.LIB[key];if(!a)return;
 }
 
 /* ═════════ AVISO DE ATUALIZAÇÃO ═════════ */
-const APP_V='2026-12-28.1';
+const APP_V='2027-01-01.1';
 let updShown=false;
 async function checkUpdate(){
   if(updShown||location.protocol==='file:')return;
